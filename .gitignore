@@ -1,10 +1,43 @@
-.DS_Store
+# Binaries
 *.exe
-*.log
-terraform.tfstate
-terraform.tfstate.backup
+*.exe~
+*.dll
+*.so
+*.dylib
+api-server
+analytics-worker
+
+# Go test
+*.test
+*.out
+coverage.html
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+
+# Terraform
 .terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+.terraform.lock.hcl
+
+# Logs
+*.log
+
+# Project-specific
 contribution_log.txt
 generate.sh
 git_painter.sh
-terraform.tfstate*

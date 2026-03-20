@@ -1,0 +1,97 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nanolink-api
+  labels:
+    app: nanolink
+    component: api-server
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: nanolink
+      component: api-server
+  template:
+    metadata:
+      labels:
+        app: nanolink
+        component: api-server
+    spec:
+      containers:
+      - name: api-server
+        image: nanolink-image
+        ports:
+        - containerPort: 8080
+        env:
+        - name: APP_PORT
+          value: "8080"
+        - name: REDIS_ADDR
+          valueFrom:
+            configMapKeyRef:
+              name: nanolink-config
+              key: REDIS_ADDR
+        - name: MONGO_URI
+          valueFrom:
+            configMapKeyRef:
+              name: nanolink-config
+              key: MONGO_URI
+        - name: KAFKA_BROKERS
+          valueFrom:
+            configMapKeyRef:
+              name: nanolink-config
+              key: KAFKA_BROKERS
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 8080
+          initialDelaySeconds: 5
+          periodSeconds: 10
+        resources:
+          requests:
+            cpu: 100m
+            memory: 64Mi
+          limits:
+            cpu: 500m
+            memory: 128Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nanolink-worker
+  labels:
+    app: nanolink
+    component: analytics-worker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nanolink
+      component: analytics-worker
+  template:
+    metadata:
+      labels:
+        app: nanolink
+        component: analytics-worker
+    spec:
+      containers:
+      - name: analytics-worker
+        image: nanolink-image
+        command: ["./analytics-worker"]
+        env:
+        - name: MONGO_URI
+          valueFrom:
+            configMapKeyRef:
+              name: nanolink-config
+              key: MONGO_URI
+        - name: KAFKA_BROKERS
+          valueFrom:
+            configMapKeyRef:
+              name: nanolink-config
+              key: KAFKA_BROKERS
+        resources:
+          requests:
+            cpu: 50m
+            memory: 32Mi
+          limits:
+            cpu: 250m
+            memory: 64Mi

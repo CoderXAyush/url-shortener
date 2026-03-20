@@ -1,0 +1,28 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base
+
+namespace: nanolink-dev
+
+images:
+  - name: nanolink-image
+    newName: coderxayush/nanolink
+    newTag: latest
+
+configMapGenerator:
+  - name: nanolink-config
+    literals:
+      - REDIS_ADDR=redis:6379
+      - MONGO_URI=mongodb://mongo:27017
+      - KAFKA_BROKERS=kafka:9092
+
+patches:
+  - target:
+      kind: Deployment
+      name: nanolink-api
+    patch: |
+      - op: replace
+        path: /spec/replicas
+        value: 1

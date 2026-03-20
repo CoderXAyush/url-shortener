@@ -1,7 +1,6 @@
 version: '3.8'
 
 services:
-  # --- Go Application ---
   api-server:
     build:
       context: ./application
@@ -18,32 +17,39 @@ services:
       - redis
       - mongo
       - kafka
+    restart: unless-stopped
 
   analytics-worker:
     build:
       context: ./application
       dockerfile: Dockerfile
     container_name: nanolink-worker
+    command: ["./analytics-worker"]
     environment:
       - KAFKA_BROKERS=kafka:9092
-      - MONGO_URI=mongodb://mongo:27017  # <--- ADD THIS (Points to the 'mongo' container)
+      - MONGO_URI=mongodb://mongo:27017
     depends_on:
       - kafka
-      - mongo                            # <--- Good practice to wait for mongo too
-    command: ["./analytics-worker"]
+      - mongo
+    restart: unless-stopped
 
-  # --- Infrastructure ---
   redis:
     image: redis:7-alpine
     container_name: nanolink-redis
     ports:
       - "6379:6379"
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
 
   mongo:
     image: mongo:6
     container_name: nanolink-mongo
     ports:
       - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    restart: unless-stopped
 
   zookeeper:
     image: confluentinc/cp-zookeeper:7.5.0
@@ -51,6 +57,7 @@ services:
     environment:
       ZOOKEEPER_CLIENT_PORT: 2181
       ZOOKEEPER_TICK_TIME: 2000
+    restart: unless-stopped
 
   kafka:
     image: confluentinc/cp-kafka:7.5.0
@@ -66,3 +73,8 @@ services:
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
       KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    restart: unless-stopped
+
+volumes:
+  redis-data:
+  mongo-data:

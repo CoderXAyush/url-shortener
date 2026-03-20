@@ -65,7 +65,15 @@ func main() {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	mongoClient, _ = mongo.Connect(ctx, options.Client().ApplyURI(mongoURI))
+	var mongoErr error
+	mongoClient, mongoErr = mongo.Connect(ctx, options.Client().ApplyURI(mongoURI))
+	if mongoErr != nil {
+		log.Fatalf("Failed to connect to MongoDB: %v", mongoErr)
+	}
+	if err := mongoClient.Ping(ctx, nil); err != nil {
+		log.Fatalf("MongoDB ping failed: %v", err)
+	}
+	log.Println("Connected to MongoDB")
 	collection = mongoClient.Database("nanolink").Collection("links")
 
 	// 3. Connect Kafka Producer
@@ -128,6 +136,8 @@ func handleShorten(w http.ResponseWriter, r *http.Request) {
 func handleRedirect(w http.ResponseWriter, r *http.Request) {
 	shortCode := r.URL.Path[1:]
 	if shortCode == "" {
+		w.Header().Set("Content-Type", "application/json")
+		w.Write([]byte(`{"service":"NanoLink","status":"ok"}`))
 		return
 	}
 
